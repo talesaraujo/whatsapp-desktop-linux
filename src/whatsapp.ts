@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import path from "path";
+import { findInArgv, toWebUrl, WEB_URL } from "./deep-link";
 import ChromeVersionFix from "./fix/chrome-version-fix";
 import Electron21Fix from "./fix/electron-21-fix";
 import FontModule from "./module/font-module";
@@ -44,13 +45,14 @@ export default class WhatsApp {
     }
 
     public init() {
-        this.makeLinksOpenInBrowser();
+        this.handleLinks();
         this.registerListeners();
 
         this.moduleManager.beforeLoad();
 
         this.window.setMenu(null);
-        this.window.loadURL('https://web.whatsapp.com/', { userAgent: USER_AGENT });
+        // Started from a WhatsApp link (e.g. "xdg-open whatsapp://channel/<code>"): open it right away.
+        this.load(findInArgv(process.argv) ?? WEB_URL);
 
         this.moduleManager.onLoad();
 
@@ -73,8 +75,19 @@ export default class WhatsApp {
         app.quit();
     }
     
-    private makeLinksOpenInBrowser() {
+    private load(url: string) {
+        this.window.loadURL(url, { userAgent: USER_AGENT });
+    }
+
+    private handleLinks() {
         this.window.webContents.setWindowOpenHandler(details => {
+            // WhatsApp links (channels, group invites, wa.me) open here instead of in the browser.
+            const webUrl = toWebUrl(details.url);
+            if (webUrl !== null) {
+                this.load(webUrl);
+                return { action: 'deny' };
+            }
+
             if (details.url != this.window.webContents.getURL()) {
                 shell.openExternal(details.url);
                 return { action: 'deny' };
@@ -88,7 +101,10 @@ export default class WhatsApp {
             this.window.show();
             this.window.focus();
 
-            if (argv.includes('--new-chat')) {
+            const webUrl = findInArgv(argv);
+            if (webUrl !== null) {
+                this.load(webUrl);
+            } else if (argv.includes('--new-chat')) {
                 this.openNewChat();
             }
         });
