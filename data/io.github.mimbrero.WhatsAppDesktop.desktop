@@ -1,13 +1,14 @@
 [Desktop Entry]
 
 Name=WhatsApp Desktop
-Exec=whatsapp-desktop-linux
+Exec=whatsapp-desktop-linux %U
 Type=Application
 Icon=io.github.mimbrero.WhatsAppDesktop
 Comment=An unofficial WhatsApp client for Linux, built with Electron.
 Comment[pt_BR]=Um cliente não oficial do WhatsApp para Linux, feito com Electron.
 Categories=Utility;Network;Chat;InstantMessaging;
 StartupWMClass=whatsapp-desktop-linux
+MimeType=x-scheme-handler/whatsapp;
 Actions=new-chat;
 
 [Desktop Action new-chat]
